@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Memo Vault Pro v1.0 (Encrypted Index Edition)</title>
+    <style>
+        /* ライトモード用の基本変数 */
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --accent-color: #10b981;
+            --accent-hover: #059669;
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border-color: #e2e8f0;
+            --header-bg: #f8fafc;
+            --md-bg: #f8fafc;
+            --md-code-bg: #e2e8f0;
+            --md-text-color: #1e293b;
+        }
+
+        /* ダークモード用の変数（body.dark-modeが有効な場合） */
+        body.dark-mode {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --header-bg: #1e293b;
+            --md-bg: #0f172a;
+            --md-code-bg: #334155;
+            --md-text-color: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        header {
+            max-width: 1200px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        .version-badge {
+            font-size: 11px;
+            background-color: var(--border-color);
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            vertical-align: middle;
+            margin-left: 6px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+        .btn:hover { background-color: var(--primary-hover); }
+        .btn-secondary { background-color: var(--text-muted); color: var(--card-bg) !important; }
+        body.dark-mode .btn-secondary { color: #0f172a !important; }
+        .btn-secondary:hover { background-color: #444; }
+        .btn-accent { background-color: var(--accent-color); }
+        .btn-accent:hover { background-color: var(--accent-hover); }
+        .btn-danger { background-color: #ef4444; }
+        .btn-danger:hover { background-color: #dc2626; }
+        
+        .btn:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+            animation: none !important;
+        }
+
+        /* モード切り替えトグルボタンのスタイル */
+        .theme-toggle-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-main);
+            background-color: var(--card-bg);
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .theme-toggle-btn:hover {
+            border-color: var(--primary-color);
+        }
+
+        .highlight-btn {
+            animation: pulse 1.5s infinite;
+            background-color: var(--accent-color);
+        }
+        @keyframes pulse {
+            0 { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .workspace-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .category-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .category-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            width: calc((100% - 80px) / 5);
+            min-width: 210px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s;
+        }
+        .category-card.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .category-header {
+            background: var(--header-bg);
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: grab;
+            color: var(--text-main);
+            transition: background-color 0.3s;
+        }
+        .category-header:active { cursor: grabbing; }
+
+        .category-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 140px;
+        }
+
+        .category-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            position: relative;
+        }
+
+        .category-filter {
+            padding: 8px 15px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--card-bg);
+        }
+        .category-filter input {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border-radius: 4px;
+            font-size: 12px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .category-filter input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 2px;
+            color: var(--text-muted);
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .icon-btn:hover { color: var(--primary-color); }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 24px;
+            right: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            z-index: 10;
+            display: none;
+            width: 120px;
+        }
+        .dropdown-menu button {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 8px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+        .dropdown-menu button:hover {
+            background: var(--bg-color);
+            color: var(--primary-color);
+        }
+
+        .memo-list {
+            padding: 10px 15px;
+            list-style: none;
+            margin: 0;
+            min-height: 80px;
+        }
+
+        .memo-item {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .memo-item:last-child { border-bottom: none; }
+
+        .memo-title-link {
+            color: var(--text-main);
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 13px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            width: 100%;
+        }
+        .memo-title-link:hover { color: var(--primary-color); }
+
+        .memo-date-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .full-screen-view {
+            max-width: 1200px;
+            margin: 10px auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s;
+        }
+
+        .memo-body-display {
+            background: var(--md-bg);
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            min-height: 350px;
+            margin-bottom: 25px;
+            font-size: 15px;
+            overflow-x: auto;
+            color: var(--md-text-color);
+            transition: background-color 0.3s;
+        }
+        .memo-body-display h1, .memo-body-display h2, .memo-body-display h3 { color: var(--md-text-color); margin-top: 0px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; }
+        .memo-body-display h1 { font-size: 1.5em; }
+        .memo-body-display h2 { font-size: 1.3em; }
+        .memo-body-display h3 { font-size: 1.1em; }
+        .memo-body-display code { background: var(--md-code-bg); padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 0.9em; color: var(--text-main); }
+        .memo-body-display pre { background: #1e293b; color: #f8fafc; padding: 15px; border-radius: 6px; overflow-x: auto; }
+        body.dark-mode .memo-body-display pre { background: #0f172a; border: 1px solid var(--border-color); }
+        .memo-body-display pre code { background: none; padding: 0; color: inherit; }
+        .memo-body-display ul, .memo-body-display ol { padding-left: 20px; }
+        .memo-body-display blockquote { border-left: 4px solid var(--border-color); margin: 0; padding-left: 15px; color: var(--text-muted); }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s, visibility 0.2s;
+        }
+        .modal-overlay.active { visibility: visible; opacity: 1; }
+
+        .modal-content {
+            background: var(--card-bg);
+            color: var(--text-main);
+            padding: 25px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 460px;
+            box-sizing: border-box;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+        }
+        .modal-large { max-width: 780px; }
+        .modal-fullscreen { max-width: 95vw; height: 95vh; display: flex; flex-direction: column; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .file-zone {
+            border: 2px dashed var(--border-color);
+            padding: 25px 20px;
+            text-align: center;
+            border-radius: 6px;
+            background: var(--bg-color);
+            cursor: pointer;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: var(--text-muted);
+            transition: background 0.2s;
+        }
+        .file-zone:hover { background: var(--border-color); }
+        
+        .file-chip {
+            display: inline-flex;
+            align-items: center;
+            background: var(--border-color);
+            color: var(--text-main);
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 12px;
+            margin: 4px;
+        }
+        .file-chip .remove-btn { margin-left: 6px; color: #ef4444; cursor: pointer; font-weight: bold; }
+        .attachment-preview { max-width: 100%; max-height: 250px; margin-top: 8px; border-radius: 6px; display: block; }
+        
+        .empty-grid-placeholder {
+            text-align: center; padding: 40px; background: var(--card-bg); border-radius: 8px; width: 100%; border: 2px dashed var(--border-color);
+        }
+    </style>
+</head>
+<body onclick="closeAllDropdowns(event)">
+
+<main class="workspace-container" id="accessKeyView" style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+    <div class="full-screen-view" style="width: 100%; max-width: 460px; padding: 40px; text-align: center;">
+        <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <h2 style="color: var(--primary-color); margin: 0;">🔐 Secure Memo Vault Pro <span class="version-badge">Ver 1.0</span></h2>
+        </div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 30px;">アプリケーションを開始するための<br>「アクセスキー」を入力してください。</p>
+        
+        <div class="form-group" style="text-align: left;">
+            <label>アクセスキー (必須)</label>
+            <input type="password" id="globalAccessKeyInput" class="form-control" oninput="checkAccessKeyInput()">
+        </div>
+        <button class="btn btn-accent" id="startAppBtn" onclick="initAccessKey()" style="width: 100%; margin-top: 10px; padding: 12px; font-size: 14px;" disabled>アプリを開始する</button>
+        
+        <button class="theme-toggle-btn" onclick="toggleThemeMode()" style="margin: 20px auto 0 auto;">
+            <span id="accessThemeIcon">☀️</span> <span id="accessThemeText">ライトモード</span>
+        </button>
+    </div>
+</main>
+
+<header id="appHeader" style="display: none;">
+    <h1>🔐 Secure Memo Vault Pro <span class="version-badge">Ver 1.0</span></h1>
+    <div class="header-actions">
+        <button class="theme-toggle-btn" onclick="toggleThemeMode()">
+            <span id="appThemeIcon">☀️</span> <span id="appThemeText">ライトモード</span>
+        </button>
+        <button class="btn btn-secondary" onclick="openModal('helpModal')">ヘルプ・安全性説明</button>
+    </div>
+</header>
+
+<main class="workspace-container" id="mainDashboardView" style="display: none;">
+    <div style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin:0; color: var(--text-main);">保管ボックス一覧</h3>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" onclick="openRestoreModal()">📥 カテゴリを復号リストア</button>
+            <button class="btn" onclick="openAddCategoryModal()">＋ 新しいカテゴリを追加</button>
+        </div>
+    </div>
+    <div class="category-grid" id="categoryGridContainer" ondragover="handleGridDragOver(event)" ondrop="handleGridDrop(event)">
+    </div>
+</main>
+
+<main class="workspace-container" id="memoDetailView" style="display: none;">
+    <div class="full-screen-view">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <div style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1; max-width: 70%;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 20px;">📄</span>
+                    <input type="text" id="detailMemoTitleInput" class="form-control" style="font-size: 18px; font-weight: bold; color: var(--primary-color); border: 1px transparent solid; background: transparent; padding: 4px 8px;" onfocus="this.style.border='1px solid var(--border-color)'; this.style.background='var(--bg-color)'" onblur="this.style.border='1px transparent solid'; this.style.background='transparent'; saveMemoTitleChanges();" title="クリックしてタイトルを直接編集できます">
+                </div>
+                <div id="detailMemoUpdatedAt" style="font-size: 12px; color: var(--text-muted); margin-left: 35px;"></div>
+            </div>
+            <div>
+                <button class="btn btn-danger" onclick="deleteCurrentMemo()">🗑️ このメモを削除</button>
+            </div>
+        </div>
+        
+        <div id="memoReadMode">
+            <div id="detailMemoBody" class="memo-body-display"></div>
+            <h4 style="margin-bottom:10px; color: var(--text-main);">📎 暗号化添付ファイル</h4>
+            <div id="detailAttachments"></div>
+            <div style="margin-top:30px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                <button class="btn btn-secondary" onclick="backToDashboard()">✕ 閉じて一覧へ戻る</button>
+                <button class="btn" onclick="switchMemoEditMode()">📝 この内容を編集・追記する</button>
+            </div>
+        </div>
+
+        <div id="memoEditMode" style="display: none;">
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                    <label style="margin:0;">メモ本文 (Markdown記法が使えます)</label>
+                    <span style="font-size:11px; color:var(--primary-color);">※見出し(#)、太字(**)、箇条書き(-)、チェックボックス(- [ ])などに対応</span>
+                </div>
+                <textarea id="editMemoBody" class="form-control" rows="20" style="font-family: monospace; font-size:14px;"></textarea>
+            </div>
+            <div class="form-group">
+                <label>ファイルの添付管理 (1枚最大20MB / 合計50MBまで)</label>
+                <div class="file-zone" onclick="document.getElementById('editFileInput').click()">
+                    💾 ここをクリックしてファイルを選択、またはファイルをドラッグ＆ドロップ
+                    <input type="file" id="editFileInput" style="display:none;" multiple onchange="handleFileSelect(event, 'edit')">
+                </div>
+                <div id="editFileList"></div>
+            </div>
+            <div style="text-align: right; gap:10px; display:flex; justify-content:flex-end; margin-top:20px;">
+                <button class="btn btn-secondary" onclick="cancelMemoEdit()">キャンセル</button>
+                <button class="btn btn-accent" onclick="prepareSaveMemoChanges()">🔒 変更を再暗号化して保存</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="addCategoryModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>新しいメモカテゴリを追加</h3>
+        <div class="form-group">
+            <label>カテゴリ名</label>
+            <input type="text" id="newCategoryName" class="form-control" placeholder="例：パスワード、個人メモ">
+        </div>
+        <div class="modal-footer" style="text-align: right; margin-top: 20px;">
+            <button class="btn btn-secondary" onclick="closeModal('addCategoryModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn" onclick="submitAddCategory()">追加</button>
+        </div>
+    </div>
+</div>
+
+<div id="cryptoModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-content">
+        <h3 id="cryptoModalTitle">パスワード生成（鍵の入力）</h3>
+        <p id="cryptoModalDesc" style="font-size:12px; color:var(--text-muted); margin-bottom:15px;"></p>
+        
+        <div class="form-group">
+            <label>メモ用パスワード (必須)</label>
+            <input type="password" id="inputPhrase1" class="form-control" oninput="onCryptoInputChanged()">
+        </div>
+
+        <div class="modal-footer" style="text-align: right; margin-top: 25px;">
+            <button class="btn btn-secondary" onclick="closeModal('cryptoModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn" id="cryptoSubmitBtn" onclick="submitCryptoAction()" disabled>実行</button>
+        </div>
+    </div>
+</div>
+
+<div id="memoCreateModal" class="modal-overlay">
+    <div class="modal-content modal-large">
+        <h3>🔐 新しい暗号化メモを作成</h3>
+        <div class="form-group">
+            <label>メモタイトル</label>
+            <input type="text" id="newMemoTitle" class="form-control" placeholder="例：クレジットカード決済の暗証番号">
+        </div>
+        <div class="form-group">
+            <label>本文 (Markdown記法が使えます)</label>
+            <textarea id="newMemoBody" class="form-control" rows="10" placeholder="ここに秘密にしたい重要情報を記入してください。#" style="font-family: monospace;"></textarea>
+        </div>
+        <div class="form-group">
+            <label>ファイルの添付 (1枚最大20MB / 合計50MBまで)</label>
+            <div class="file-zone" onclick="document.getElementById('createFileInput').click()">
+                📎 ここをクリックしてファイルダイアログを開く、またはドラッグ＆ドロップ
+                <input type="file" id="createFileInput" style="display:none;" multiple onchange="handleFileSelect(event, 'create')">
+            </div>
+            <div id="createFileList"></div>
+        </div>
+        <div class="modal-footer" style="text-align: right; margin-top: 20px;">
+            <button class="btn btn-secondary" onclick="closeModal('memoCreateModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn btn-accent" onclick="prepareCreateMemo()">この内容で安全に暗号化保存</button>
+        </div>
+    </div>
+</div>
+
+<div id="catBackupModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-content">
+        <h3>📤 カテゴリ暗号化バックアップ</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">このカテゴリ配下のデータをまとめ、指定したフレーズで強力に暗号化して保存します。</p>
+        
+        <div class="form-group">
+            <label>バックアップ用パスワード (必須)</label>
+            <input type="password" id="cbInput1" class="form-control" oninput="checkCatBackupInputs()">
+        </div>
+
+        <div class="modal-footer" style="text-align: right; margin-top: 25px;">
+            <button class="btn btn-secondary" onclick="closeModal('catBackupModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn btn-accent" id="cbSubmitBtn" onclick="executeCategoryExport()" disabled>バックアップを実行</button>
+        </div>
+    </div>
+</div>
+
+<div id="restoreModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>📥 カテゴリデータの復号リストア</h3>
+        <p style="font-size:12px; color:var(--text-muted);">バックアップされたカテゴリのJSONファイルを選択し、設定したパスワードを入力してください。<br>元のカテゴリ名で新しい保管ボックスとして一覧に復元されます。</p>
+        <div class="form-group">
+            <label>バックアップファイル (.json)</label>
+            <input type="file" id="restoreFileInput" class="form-control" accept=".json" onchange="checkCatRestoreInputs()">
+        </div>
+        <div class="form-group">
+            <label>復号用パスワード (必須)</label>
+            <input type="password" id="crInput1" class="form-control" oninput="checkCatRestoreInputs()">
+        </div>
+        <div class="modal-footer" style="text-align: right; margin-top: 20px;">
+            <button class="btn btn-secondary" onclick="closeModal('restoreModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn btn-accent" id="crSubmitBtn" onclick="submitRestoreCategory()" disabled>リストアを実行</button>
+        </div>
+    </div>
+</div>
+
+<div id="helpModal" class="modal-overlay">
+    <div class="modal-content modal-large">
+        <h3 style="margin-top: 0;">ヘルプ ＆ 本アプリの安全性説明 <span class="version-badge">Ver 1.0</span></h3>
+        <div style="text-align: left; font-size: 13px; max-height: 60vh; overflow-y: auto; padding-right: 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; padding-bottom: 15px;">
+            
+            <h4 style="color: var(--primary-color); border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">📖 高度な機能と使い方</h4>
+            <ul style="padding-left: 20px; margin-bottom: 20px;">
+                <li><strong>ダッシュボードの起動</strong>：アプリを開くには、ローカル・インデックスの復号鍵となる正しい「アクセスキー」を入力する必要があります。キーが異なるとダッシュボードすら起動しません。</li>
+                <li><strong>カテゴリのカード並び替え</strong>：カテゴリのヘッダー（タイトル部分）を<strong>ドラッグ＆ドロップ</strong>することで、並び順を直感的に自由変更できます。並び順は自動的に即時保存されます。</li>
+                <li><strong>リアルタイムの絞り込み検索</strong>：カテゴリごとに設置された検索バーにキーワードを入力すると、そのカテゴリ内のメモタイトルを瞬時にリアルタイムフィルタリングできます。</li>
+                <li><strong>インライン・タイトル編集</strong>：メモ詳細ビューを開いた後、上部のタイトルをクリックすることで、詳細画面から直接安全にタイトルを変更・再暗号化できます。</li>
+                <li><strong>Markdown表示＆更新管理</strong>：メモ本文はMarkdown記法（`#`で見出し、`-`で箇条書き、`- [ ]`でタスク等）を自動処理。暗号化メタデータから取得した正確な「最終更新日時」も常時表示されます。</li>
+                <li><strong>目の保護（ダークモード）</strong>：システム（OS設定）のテーマを自動検出するほか、右上またはログイン画面下のトグルボタンで手動切替が可能。選択状態はブラウザに記憶され永続化されます。</li>
+            </ul>
+
+            <h4 style="color: #ef4444; border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">⚠️ 制限事項および重要な注意点</h4>
+            <ul style="padding-left: 20px; margin-bottom: 20px;">
+                <li><strong>絶対復職不可のゼロ知識暗号</strong>：管理者が存在しないため、「アクセスキー」または各メモの「メモ用パスワード」を紛失した場合、データは二度と復号できません。リセット機能は物理的にありません。</li>
+                <li><strong>大容量ファイルのローカル添付制限</strong>：1ファイルあたり<strong>最大20MB</strong>、1つのメモ内の合計で<strong>最大50MB</strong>まで添付可能です。PDF、画像（その場でプレビュー可能）、テキスト、その他一般ファイルを強固に保護します。</li>
+                <li><strong>ブラウザキャッシュ消去時のリスク</strong>：データは外部サーバーではなく、お使いのブラウザ内部（LocalStorageおよびIndexedDB）にのみ格納されています。CCleaner等のブラウザ清掃や端末の初期化を行うと全消去されるため、定期的なバックアップが必須です。</li>
+            </ul>
+
+            <h4 style="color: var(--accent-color); border-bottom: 1px dashed #cbd5e1; padding-bottom: 5px;">🛡️ 理論的セキュリティ構造とアルゴリズム</h4>
+            <p>本アプリケーションはWeb Crypto APIを活用し、外部サーバーへの通信を一切排除した完全ローカルスタンドアロン設計です。</p>
+            <ul style="padding-left: 20px;">
+                <li><strong>🔒 二重構造の暗号化（インデックス ＆ ペイロード）</strong><br>カテゴリ名やメモタイトルなどの目録情報（メタデータ）は、起動時に入力する「アクセスキー」から作られたマスターキーで**AES-GCM一括暗号化**されてLocalStorageに隠蔽されます。そのため、アプリ未ログイン状態では外部からタイトルすら一切覗き見られません。</li>
+                <li><strong>🔑 メモ個別かつユニークな「64桁暗号鍵」の生成</strong><br>同一のパスワードを使い回した場合でも、メモ毎に生成される固有の識別子 <strong>UUID</strong> と「アクセスキーのハッシュ」、および「入力した個別パスワード」を強力に合成。Web Crypto APIによる <strong>SHA-256ハッシュ</strong> を繰り返し計算し、メモごとに全く重複しない確確的かつ強力な64桁の専用暗号鍵を自動計算します。</li>
+                <li><strong>🛡️ PBKDF2 6万回連続ストレッチング ＆ AES-GCM 256bit</strong><br>鍵の生成過程において、パスワードの推測（総当たり攻撃）を物理的に困難にする <strong>PBKDF2</strong> アルゴリズムを採用し、内部ハッシュ計算を <strong>60,000回</strong> 連続でループ。最終的に生成された堅牢な鍵を用いて、データの改ざん検知機能を備えた最高峰の暗号方式 <strong>AES-GCM (256bit)</strong> により、本文と添付バイナリを単一のペイロードへ一括暗号化します。</li>
+            </ul>
+            
+            <div style="margin-top: 40px; text-align: center;">
+                <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 15px;">
+                    <button class="btn btn-accent" onclick="closeModal('helpModal'); openFullBackupModal()">📦 全データ暗号化バックアップ</button>
+                    <button class="btn" onclick="closeModal('helpModal'); openFullRestoreModal()">📥 全データリストア</button>
+                </div>
+                <a href="javascript:void(0)" onclick="handleClearAll(); closeModal('helpModal');" style="color: #ef4444; font-size: 11px; text-decoration: underline;">危険：すべてのカテゴリとメモデータを初期化（全消去）する</a>
+            </div>
+        </div>
+        <div class="modal-footer" style="text-align: right;">
+            <button class="btn" onclick="closeModal('helpModal')">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<div id="fullBackupModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-content">
+        <h3>📦 全データ暗号化バックアップ</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">すべてのカテゴリとメモをひとつのファイルにまとめ、指定したフレーズで強力に暗号化して保存します。</p>
+        
+        <div class="form-group">
+            <label>バックアップ用パスワード (必須)</label>
+            <input type="password" id="fbInput1" class="form-control" oninput="checkFullBackupInputs()">
+        </div>
+
+        <div class="modal-footer" style="text-align: right; margin-top: 25px;">
+            <button class="btn btn-secondary" onclick="closeModal('fullBackupModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn btn-accent" id="fbSubmitBtn" onclick="executeFullBackup()" disabled>バックアップを実行</button>
+        </div>
+    </div>
+</div>
+
+<div id="fullRestoreModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-content">
+        <h3 style="color:#ef4444; margin-top:0;">📥 全データリストア (上書き)</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">バックアップファイルを選択し、作成時に使用したフレーズを入力してください。<br><strong style="color:#ef4444;">※現在のデータはすべて消去され、バックアップ内容で完全に上書きされます。</strong></p>
+        
+        <div class="form-group">
+            <label>バックアップファイル (.smvbak)</label>
+            <input type="file" id="frFileInput" class="form-control" accept=".smvbak,.json" onchange="checkFullRestoreInputs()">
+        </div>
+        <div class="form-group">
+            <label>復号用パスワード (必須)</label>
+            <input type="password" id="frInput1" class="form-control" oninput="checkFullRestoreInputs()">
+        </div>
+
+        <div class="modal-footer" style="text-align: right; margin-top: 25px;">
+            <button class="btn btn-secondary" onclick="closeModal('fullRestoreModal')" style="margin-right: 5px;">キャンセル</button>
+            <button class="btn" id="frSubmitBtn" onclick="executeFullRestore()" disabled>リストアを実行</button>
+        </div>
+    </div>
+</div>
+
+<div id="attachmentModal" class="modal-overlay">
+    <div class="modal-content modal-fullscreen" style="text-align: center;">
+        <h3 id="attachModalTitle" style="word-break: break-all; margin-top: 0; font-size: 18px; color: var(--primary-color); flex-shrink: 0;">ファイルプレビュー</h3>
+        <div id="attachModalPreviewContainer" style="margin: 20px 0; flex-grow: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%;">
+        </div>
+        <div class="modal-footer" style="text-align: right; margin-top: 0; display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0;">
+            <button class="btn btn-secondary" onclick="closeModal('attachmentModal')">閉じる</button>
+            <a id="attachModalDownloadBtn" class="btn btn-accent" style="text-decoration: none; display: inline-flex; align-items: center;">💾 ダウンロード</a>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ==========================================
+ * グローバル定義 & 定数
+ * ==========================================
+ */
+const CONFIG = {
+    DB_NAME: "SecureMemoVaultIndexEncryptedDB",
+    DB_VERSION: 1,
+    STORE_MEMOS: "memos",
+    LOCAL_STORAGE_KEY: "smv_categories_encrypted_idx_v4",
+    SALT: "SecureMemoVault_Pro_Deterministic_64Digit_2026_SaltBlock",
+    THEME_KEY: "smv_theme_mode_preference"
+};
+
+const CHAR_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+let categories = [];
+let currentActiveMemo = null;
+let currentGeneratedKey = "";
+let currentCreateAttachments = [];
+let currentEditAttachments = [];
+let currentReadAttachments = [];
+let cryptoContext = { mode: "", categoryId: "", memoId: "" };
+let globalAccessKeyHash = "";
+let draggedCardElement = null;
+
+let targetExportCategoryId = ""; // カテゴリバックアップ対象保持用
+
+function parseMarkdown(text) {
+    if (!text) return "";
+    
+    // HTMLエスケープしてXSS対策
+    let html = escapeHtml(text);
+
+    // 複数行のコードブロック
+    html = html.replace(/```([\s\S]*?)```/gim, '<pre><code>$1</code></pre>');
+
+    // 見出し (H3, H2, H1)
+    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+
+    // 太字
+    html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+
+    // チェックボックス (タスクリスト)
+    html = html.replace(/^- \[x\] (.*$)/gim, '<ul style="list-style-type: none; padding-left: 0;"><li><input type="checkbox" checked disabled> $1</li></ul>');
+    html = html.replace(/^- \[ \] (.*$)/gim, '<ul style="list-style-type: none; padding-left: 0;"><li><input type="checkbox" disabled> $1</li></ul>');
+
+    // 箇条書き
+    html = html.replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>');
+
+    // インラインコード
+    html = html.replace(/`(.*?)`/gim, '<code>$1</code>');
+
+    // 改行を <br> に変換（ただし preタグ内の改行維持等の高度な処理は省く簡易版）
+    html = html.replace(/\n/gim, '<br>');
+
+    // 連続する </ul><br><ul> の解消 (簡易対応)
+    html = html.replace(/<\/ul><br><ul>/gim, '');
+    html = html.replace(/<\/ul>\s*<br>\s*<ul.*?>/gim, '');
+    html = html.replace(/<\/ul>\s*<ul.*?>/gim, '');
+
+    return html;
+}
+
+window.currentPreviewBlobUrl = null;
+
+/**
+ * ==========================================
+ * テーマ切り替えロジック
+ * ==========================================
+ */
+function initThemeMode() {
+    const savedTheme = localStorage.getItem(CONFIG.THEME_KEY);
+    const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    
+    if (savedTheme === "dark" || (!savedTheme && systemPrefersDark)) {
+        document.body.classList.add("dark-mode");
+    } else {
+        document.body.classList.remove("dark-mode");
+    }
+    updateThemeUIElements();
+}
+
+function toggleThemeMode() {
+    if (document.body.classList.contains("dark-mode")) {
+        document.body.classList.remove("dark-mode");
+        localStorage.setItem(CONFIG.THEME_KEY, "light");
+    } else {
+        document.body.classList.add("dark-mode");
+        localStorage.setItem(CONFIG.THEME_KEY, "dark");
+    }
+    updateThemeUIElements();
+}
+
+function updateThemeUIElements() {
+    const isDark = document.body.classList.contains("dark-mode");
+    const icon = isDark ? "🌙" : "☀️";
+    const text = isDark ? "ダークモード" : "ライトモード";
+    
+    const aIcon = document.getElementById("accessThemeIcon");
+    const aText = document.getElementById("accessThemeText");
+    const hIcon = document.getElementById("appThemeIcon");
+    const hText = document.getElementById("appThemeText");
+    
+    if (aIcon && aText) { aIcon.innerText = icon; aText.innerText = text; }
+    if (hIcon && hText) { hIcon.innerText = icon; hText.innerText = text; }
+}
+
+/**
+ * ==========================================
+ * IndexedDB 制御 
+ * ==========================================
+ */
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(CONFIG.DB_NAME, CONFIG.DB_VERSION);
+        request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(CONFIG.STORE_MEMOS)) {
+                db.createObjectStore(CONFIG.STORE_MEMOS, { keyPath: "id" });
+            }
+        };
+        request.onsuccess = (e) => resolve(e.target.result);
+        request.onerror = (e) => reject(e.target.error);
+    });
+}
+
+async function getDBItem(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(CONFIG.STORE_MEMOS, "readonly");
+        const request = tx.objectStore(CONFIG.STORE_MEMOS).get(id);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = (e) => reject(e.target.error);
+    });
+}
+
+async function setDBItem(item) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        try {
+            const tx = db.transaction(CONFIG.STORE_MEMOS, "readwrite");
+            const store = tx.objectStore(CONFIG.STORE_MEMOS);
+            const request = store.put(item);
+            
+            request.onsuccess = () => resolve();
+            request.onerror = (e) => reject(e.target.error);
+            
+            tx.onabort = (e) => reject(new Error("容量制限またはブラウザによる中断"));
+        } catch (err) {
+            reject(err);
+        }
+    });
+}
+
+async function deleteDBItem(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(CONFIG.STORE_MEMOS, "readwrite");
+        const request = tx.objectStore(CONFIG.STORE_MEMOS).delete(id);
+        request.onsuccess = () => resolve();
+        request.onerror = (e) => reject(e.target.error);
+    });
+}
+
+/**
+ * ==========================================
+ * 安全なBase64変換ロジック
+ * ==========================================
+ */
+function safeUint8ArrayToBase64(uint8Array) {
+    let binary = "";
+    const len = uint8Array.byteLength;
+    const chunk = 16384; 
+    for (let i = 0; i < len; i += chunk) {
+        binary += String.fromCharCode.apply(null, uint8Array.subarray(i, Math.min(i + chunk, len)));
+    }
+    return btoa(binary);
+}
+
+function safeBase64ToUint8Array(base64Str) {
+    const binary = atob(base64Str);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+}
+
+/**
+ * ==========================================
+ * 暗号・ハッシュロジック
+ * ==========================================
+ */
+async function generate64DigitPassword(b1, b2) {
+    const combinedStr = b1 + "::" + CONFIG.SALT + "::" + b2;
+    const encoder = new TextEncoder();
+    let hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(combinedStr));
+    let hashArray = new Uint8Array(hashBuffer);
+    
+    let result = "";
+    let poolLen = CHAR_POOL.length;
+    let maxValidByte = 256 - (256 % poolLen);
+    let loopCount = 0;
+
+    while (result.length < 64) {
+        for (let i = 0; i < hashArray.length && result.length < 64; i++) {
+            let byteVal = hashArray[i];
+            if (byteVal < maxValidByte) {
+                result += CHAR_POOL.charAt(byteVal % poolLen);
+            }
+        }
+        if (result.length < 64) {
+            loopCount++;
+            hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(combinedStr + "::loop::" + loopCount));
+            hashArray = new Uint8Array(hashBuffer);
+        }
+    }
+    return result;
+}
+
+async function encryptData(plainText, password) {
+    const encoder = new TextEncoder();
+    const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+    const ivBytes = crypto.getRandomValues(new Uint8Array(12));
+
+    const baseKey = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+    const cryptoKey = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: 60000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt"]
+    );
+
+    const encryptedBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv: ivBytes }, cryptoKey, encoder.encode(plainText));
+    const combined = new Uint8Array(saltBytes.length + ivBytes.length + encryptedBuffer.byteLength);
+    combined.set(saltBytes, 0);
+    combined.set(ivBytes, saltBytes.length);
+    combined.set(new Uint8Array(encryptedBuffer), saltBytes.length + ivBytes.length);
+
+    return safeUint8ArrayToBase64(combined);
+}
+
+async function decryptData(cipherTextBase64, password) {
+    try {
+        const combined = safeBase64ToUint8Array(cipherTextBase64);
+        const saltBytes = combined.slice(0, 16);
+        const ivBytes = combined.slice(16, 28);
+        const encryptedData = combined.slice(28);
+
+        const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+        const cryptoKey = await crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: saltBytes, iterations: 60000, hash: "SHA-256" },
+            baseKey,
+            { name: "AES-GCM", length: 256 },
+            false,
+            ["decrypt"]
+        );
+
+        const decryptedBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBytes }, cryptoKey, encryptedData);
+        return new TextDecoder().decode(decryptedBuffer);
+    } catch (e) {
+        throw new Error("復号エラー");
+    }
+}
+
+/**
+ * ==========================================
+ * インターフェース・保存・読込
+ * ==========================================
+ */
+window.addEventListener("DOMContentLoaded", () => {
+    initThemeMode();
+
+    if(!localStorage.getItem(CONFIG.LOCAL_STORAGE_KEY) && localStorage.getItem("smv_categories_encrypted_idx_v3")){
+        localStorage.setItem(CONFIG.LOCAL_STORAGE_KEY, localStorage.getItem("smv_categories_encrypted_idx_v3"));
+    }
+
+    document.getElementById("appHeader").style.display = "none";
+    document.getElementById("mainDashboardView").style.display = "none";
+    document.getElementById("memoDetailView").style.display = "none";
+    document.getElementById("accessKeyView").style.display = "flex";
+    
+    setTimeout(() => document.getElementById("globalAccessKeyInput").focus(), 100);
+
+    document.getElementById("accessKeyView").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !document.getElementById("startAppBtn").disabled) {
+            initAccessKey();
+        }
+    });
+
+    document.getElementById("cryptoModal").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !document.getElementById("cryptoSubmitBtn").disabled) {
+            submitCryptoAction();
+        }
+    });
+});
+
+function checkAccessKeyInput() {
+    const ak = document.getElementById("globalAccessKeyInput").value;
+    document.getElementById("startAppBtn").disabled = (ak.length === 0);
+}
+
+async function initAccessKey() {
+    const ak = document.getElementById("globalAccessKeyInput").value;
+    if (!ak) return;
+    
+    const btn = document.getElementById("startAppBtn");
+    btn.disabled = true;
+    btn.innerText = "認証＆インデックス復号中...";
+
+    globalAccessKeyHash = await generate64DigitPassword(ak, "GLOBAL_ACCESS_KEY_SALT");
+    
+    const success = await loadCategoriesFromStorage();
+    if (!success) {
+        alert("❌ インデックスデータの復号に失敗しました。\nアクセスキーが正しくない可能性があります。");
+        btn.disabled = false;
+        btn.innerText = "アプリを開始する";
+        return;
+    }
+
+    document.getElementById("accessKeyView").style.display = "none";
+    document.getElementById("appHeader").style.display = "flex";
+    document.getElementById("mainDashboardView").style.display = "block";
+    renderApp();
+}
+
+async function loadCategoriesFromStorage() {
+    const encryptedData = localStorage.getItem(CONFIG.LOCAL_STORAGE_KEY);
+    if (!encryptedData) {
+        categories = [];
+        return true; 
+    }
+    try {
+        const decryptedStr = await decryptData(encryptedData, globalAccessKeyHash);
+        categories = JSON.parse(decryptedStr);
+        return true;
+    } catch (e) {
+        console.error("インデックス復号エラー:", e);
+        return false; 
+    }
+}
+
+async function saveCategories() {
+    if (!globalAccessKeyHash) return;
+    try {
+        const plainStr = JSON.stringify(categories);
+        const encryptedStr = await encryptData(plainStr, globalAccessKeyHash);
+        localStorage.setItem(CONFIG.LOCAL_STORAGE_KEY, encryptedStr);
+    } catch (e) {
+        console.error("インデックス暗号化保存失敗:", e);
+        alert("❌ メタデータ一覧の暗号化保存に失敗しました。");
+    }
+}
+
+function renderApp() {
+    const container = document.getElementById("categoryGridContainer");
+    container.innerHTML = "";
+
+    if (categories.length === 0) {
+        container.innerHTML = `
+            <div class="empty-grid-placeholder">
+                <p style="color:var(--text-muted); font-size:14px; margin:0;">表示できるカテゴリがありません。「新しいカテゴリを追加」から作成してください。</p>
+            </div>
+        `;
+        return;
+    }
+
+    categories.forEach(cat => {
+        const card = document.createElement("div");
+        card.className = "category-card";
+        card.draggable = true;
+        card.dataset.id = cat.id;
+
+        card.ondragstart = (e) => handleCardDragStart(e, card);
+        card.ondragend = (e) => handleCardDragEnd(e, card);
+
+        const header = document.createElement("div");
+        header.className = "category-header";
+        header.innerHTML = `
+            <span class="category-title" title="${escapeHtml(cat.name)}">📁 ${escapeHtml(cat.name)}</span>
+            <div class="category-actions">
+                <button class="icon-btn" onclick="openCryptoForCreate('${cat.id}')" title="メモを追加">➕</button>
+                <button class="icon-btn" onclick="toggleDropdown(event, '${cat.id}')" title="設定メニュー">⚙️</button>
+                <div class="dropdown-menu" id="dropdown-${cat.id}">
+                    <button onclick="openCatBackupModal('${cat.id}')">📤 バックアップ</button>
+                    <button onclick="deleteCategory('${cat.id}')" style="color:#ef4444;">❌ カテゴリ削除</button>
+                </div>
+            </div>
+        `;
+        header.querySelector('.category-actions').ondragstart = (e) => e.stopPropagation();
+        card.appendChild(header);
+
+        if (cat.memos && cat.memos.length > 0) {
+            const filterDiv = document.createElement("div");
+            filterDiv.className = "category-filter";
+            const filterInput = document.createElement("input");
+            filterInput.type = "text";
+            filterInput.placeholder = "🔍 メモを絞り込み検索...";
+            filterInput.oninput = (e) => filterMemos(cat.id, e.target.value);
+            filterDiv.appendChild(filterInput);
+            card.appendChild(filterDiv);
+        }
+
+        const ul = document.createElement("ul");
+        ul.className = "memo-list";
+        ul.id = `memo-list-${cat.id}`;
+
+        if (!cat.memos || cat.memos.length === 0) {
+            ul.innerHTML = `<li style="color:#94a3b8; font-size:12px; padding:10px 0; text-align:center;">メモがありません</li>`;
+        } else {
+            const sortedMemos = [...cat.memos].sort((a, b) => {
+                return (b.updatedAt || 0) - (a.updatedAt || 0);
+            });
+
+            sortedMemos.forEach(memo => {
+                const li = document.createElement("li");
+                li.className = "memo-item";
+
+                const link = document.createElement("a");
+                link.className = "memo-title-link";
+                link.innerText = `📄 ${memo.title}`;
+                link.onclick = () => openCryptoForRead(cat.id, memo.id);
+
+                li.appendChild(link);
+
+                if (memo.updatedAt) {
+                    const dateDiv = document.createElement("div");
+                    dateDiv.className = "memo-date-label";
+                    dateDiv.innerText = formatTimestamp(memo.updatedAt);
+                    li.appendChild(dateDiv);
+                }
+
+                ul.appendChild(li);
+            });
+        }
+        card.appendChild(ul);
+        container.appendChild(card);
+    });
+}
+
+/**
+ * ==========================================
+ * ドラッグ＆ドロップ（並び替え）ロジック
+ * ==========================================
+ */
+function handleCardDragStart(e, cardEl) {
+    draggedCardElement = cardEl;
+    cardEl.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+}
+
+function handleCardDragEnd(e, cardEl) {
+    cardEl.classList.remove("dragging");
+    draggedCardElement = null;
+}
+
+function handleGridDragOver(e) {
+    e.preventDefault();
+    const container = document.getElementById("categoryGridContainer");
+    const afterElement = getDragAfterElement(container, e.clientX, e.clientY);
+    if (draggedCardElement) {
+        if (afterElement == null) {
+            container.appendChild(draggedCardElement);
+        } else {
+            container.insertBefore(draggedCardElement, afterElement);
+        }
+    }
+}
+
+async function handleGridDrop(e) {
+    e.preventDefault();
+    const container = document.getElementById("categoryGridContainer");
+    const cardElements = Array.from(container.querySelectorAll(".category-card"));
+    
+    const newOrderCategories = cardElements.map(el => {
+        const id = el.dataset.id;
+        return categories.find(cat => cat.id === id);
+    }).filter(Boolean);
+
+    categories = newOrderCategories;
+    await saveCategories();
+}
+
+function getDragAfterElement(container, x, y) {
+    const draggableElements = Array.from(container.querySelectorAll(".category-card:not(.dragging)"));
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offsetX = x - box.left - box.width / 2;
+        const offsetY = y - box.top - box.height / 2;
+        const distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+        
+        if (distance < closest.distance) {
+            return { distance: distance, element: child };
+        } else {
+            return closest;
+        }
+    }, { distance: Number.POSITIVE_INFINITY }).element;
+}
+
+function filterMemos(catId, keyword) {
+    const ul = document.getElementById(`memo-list-${catId}`);
+    if (!ul) return;
+    const lowerKw = keyword.toLowerCase();
+    const items = ul.getElementsByClassName("memo-item");
+    for (let li of items) {
+        const link = li.querySelector(".memo-title-link");
+        if (link) {
+            const title = link.innerText.toLowerCase();
+            if (title.includes(lowerKw)) {
+                li.style.display = "flex";
+            } else {
+                li.style.display = "none";
+            }
+        }
+    }
+}
+
+function toggleDropdown(e, catId) {
+    e.stopPropagation();
+    const menu = document.getElementById(`dropdown-${catId}`);
+    const isOpen = menu.style.display === "block";
+    closeAllDropdowns();
+    if (!isOpen) menu.style.display = "block";
+}
+function closeAllDropdowns(e) {
+    document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
+}
+
+function openModal(id) { 
+    document.getElementById(id).classList.add("active"); 
+    setTimeout(() => {
+        const firstInput = document.getElementById(id).querySelector('input[type="text"], input[type="password"], textarea');
+        if (firstInput) firstInput.focus();
+    }, 100);
+}
+
+function closeModal(id) { 
+    if (id === "attachmentModal" && window.currentPreviewBlobUrl) {
+        URL.revokeObjectURL(window.currentPreviewBlobUrl);
+        window.currentPreviewBlobUrl = null;
+        const container = document.getElementById("attachModalPreviewContainer");
+        if (container) container.innerHTML = "";
+    }
+    document.getElementById(id).classList.remove("active"); 
+}
+
+function openAddCategoryModal() {
+    document.getElementById("newCategoryName").value = "";
+    openModal("addCategoryModal");
+}
+async function submitAddCategory() {
+    const name = document.getElementById("newCategoryName").value.trim();
+    if (!name) return alert("カテゴリ名を入力してください。");
+
+    categories.push({
+        id: "cat_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4),
+        name: name,
+        memos: []
+    });
+    await saveCategories();
+    closeModal("addCategoryModal");
+    renderApp();
+}
+
+async function deleteCategory(catId) {
+    const cat = categories.find(c => c.id === catId);
+    if (!cat) return;
+    if (!confirm(`⚠️ カテゴリ「${cat.name}」を削除しますか？\n配下の暗号化データも完全に消去されます。`)) return;
+
+    if (cat.memos) cat.memos.forEach(m => deleteDBItem(m.id));
+    categories = categories.filter(c => c.id !== catId);
+    await saveCategories();
+    renderApp();
+}
+
+/**
+ * ==========================================
+ * パスワード・暗号化処理関連
+ * ==========================================
+ */
+let currentGeneratedMemoUUID = "";
+
+function openCryptoForCreate(catId) {
+    cryptoContext = { mode: "create", categoryId: catId, memoId: "" };
+    document.getElementById("newMemoTitle").value = "";
+    document.getElementById("newMemoBody").value = "";
+    currentCreateAttachments = [];
+    document.getElementById("createFileList").innerHTML = "";
+    openModal("memoCreateModal");
+}
+
+function prepareCreateMemo() {
+    const title = document.getElementById("newMemoTitle").value.trim();
+    if (!title) return alert("タイトルは必須です。");
+    if (currentCreateAttachments.reduce((sum, f) => sum + f.size, 0) > 50 * 1024 * 1024) {
+        return alert("添付ファイル総計容量を50MB以下に調整してください。");
+    }
+
+    currentGeneratedMemoUUID = crypto.randomUUID();
+
+    cryptoContext.mode = "save_new";
+    document.getElementById("cryptoModalTitle").innerText = "🔒 メモの暗号化保存";
+    document.getElementById("cryptoModalDesc").innerText = "このメモを保護するための「メモ用パスワード」を設定してください。";
+    document.getElementById("cryptoSubmitBtn").innerText = "暗号化して保存";
+    resetCryptoInputs();
+    openModal("cryptoModal");
+}
+
+function prepareSaveMemoChanges() {
+    if (currentEditAttachments.reduce((sum, f) => sum + f.size, 0) > 50 * 1024 * 1024) {
+        return alert("添付ファイル容量オーバーです。");
+    }
+    executeSaveMemoChanges();
+}
+
+function openCryptoForRead(catId, memoId) {
+    cryptoContext = { mode: "read", categoryId: catId, memoId: memoId };
+    document.getElementById("cryptoModalTitle").innerText = "🔓 メモの復号（閲覧）";
+    document.getElementById("cryptoModalDesc").innerText = "このメモを作成したときと同じ「メモ用パスワード」を入力してください。";
+    document.getElementById("cryptoSubmitBtn").innerText = "認証して開く";
+    resetCryptoInputs();
+    openModal("cryptoModal");
+}
+
+function resetCryptoInputs() {
+    document.getElementById("inputPhrase1").value = "";
+    document.getElementById("cryptoSubmitBtn").disabled = true;
+    document.getElementById("cryptoSubmitBtn").classList.remove("highlight-btn");
+}
+
+function onCryptoInputChanged() {
+    const p1 = document.getElementById("inputPhrase1").value;
+    const btn = document.getElementById("cryptoSubmitBtn");
+    if (p1.length > 0) {
+        btn.disabled = false;
+        btn.classList.add("highlight-btn");
+    } else {
+        btn.disabled = true;
+        btn.classList.remove("highlight-btn");
+    }
+}
+
+async function submitCryptoAction() {
+    const inputPwd = document.getElementById("inputPhrase1").value;
+    let memoSaltSeed = "";
+
+    if (cryptoContext.mode === "save_new") {
+        memoSaltSeed = currentGeneratedMemoUUID; 
+    } else if (cryptoContext.mode === "read" || cryptoContext.mode === "save_edit") {
+        const cat = categories.find(c => c.id === cryptoContext.categoryId);
+        if (cat && cat.memos) {
+            const memo = cat.memos.find(m => m.id === cryptoContext.memoId);
+            if (memo) memoSaltSeed = memo.uuid; 
+        }
+    }
+
+    currentGeneratedKey = await generate64DigitPassword(globalAccessKeyHash, inputPwd + memoSaltSeed);
+    closeModal("cryptoModal");
+
+    if (cryptoContext.mode === "save_new") {
+        await submitCreateMemo();
+    } else if (cryptoContext.mode === "read") {
+        loadAndDecryptMemo(cryptoContext.memoId);
+    } else if (cryptoContext.mode === "save_edit") {
+        await executeSaveMemoChanges();
+    }
+}
+
+/**
+ * ==========================================
+ * ファイル添付
+ * ==========================================
+ */
+function handleFileSelect(e, targetMode) {
+    const files = Array.from(e.target.files);
+    files.forEach(file => {
+        if (file.size > 20 * 1024 * 1024) return alert(`ファイル "${file.name}" は20MB制限を超えています。`);
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const fileObj = { name: file.name, size: file.size, type: file.type, dataUrl: event.target.result };
+            if (targetMode === 'create') {
+                currentCreateAttachments.push(fileObj);
+                renderFileChips('createFileList', currentCreateAttachments, 'create');
+            } else {
+                currentEditAttachments.push(fileObj);
+                renderFileChips('editFileList', currentEditAttachments, 'edit');
+            }
+        };
+        reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+}
+
+function renderFileChips(elementId, arr, targetMode) {
+    const div = document.getElementById(elementId);
+    div.innerHTML = "";
+    arr.forEach((file, index) => {
+        const chip = document.createElement("span");
+        chip.className = "file-chip";
+        chip.innerHTML = `${escapeHtml(file.name)} (${formatBytes(file.size)})<span class="remove-btn" onclick="removeAttachment('${elementId}', ${index}, '${targetMode}')">&times;</span>`;
+        div.appendChild(chip);
+    });
+}
+
+function removeAttachment(elementId, index, targetMode) {
+    if (targetMode === 'create') {
+        currentCreateAttachments.splice(index, 1);
+        renderFileChips(elementId, currentCreateAttachments, 'create');
+    } else {
+        currentEditAttachments.splice(index, 1);
+        renderFileChips(elementId, currentEditAttachments, 'edit');
+    }
+}
+
+/**
+ * ==========================================
+ * データ保存・別画面切替制御
+ * ==========================================
+ */
+async function submitCreateMemo() {
+    const title = document.getElementById("newMemoTitle").value.trim();
+    const body = document.getElementById("newMemoBody").value;
+    const memoId = "memo_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
+    
+    const nowTimestamp = Date.now();
+    const plainPayload = JSON.stringify({ body: body, attachments: currentCreateAttachments, updatedAt: nowTimestamp });
+
+    try {
+        const encData = await encryptData(plainPayload, currentGeneratedKey);
+        await setDBItem({ id: memoId, encryptedPayload: encData });
+
+        const cat = categories.find(c => c.id === cryptoContext.categoryId);
+        if (cat) {
+            if (!cat.memos) cat.memos = [];
+            cat.memos.push({ id: memoId, title: title, uuid: currentGeneratedMemoUUID, updatedAt: nowTimestamp });
+            await saveCategories(); 
+        }
+        closeModal("memoCreateModal");
+        renderApp();
+        alert("🎉 データを強固に暗号化して保管完了しました。");
+        
+        currentGeneratedKey = "";
+    } catch (e) {
+        alert("❌ 暗号化書き込み中に障害が発生しました。");
+    }
+}
+
+async function loadAndDecryptMemo(memoId) {
+    try {
+        const item = await getDBItem(memoId);
+        if (!item) throw new Error("データがありません");
+
+        const decStr = await decryptData(item.encryptedPayload, currentGeneratedKey);
+        currentActiveMemo = item;
+        const payload = JSON.parse(decStr);
+
+        let title = "対象メモデータ";
+        let foundMemoMeta = null;
+        for (let c of categories) {
+            let found = c.memos.find(m => m.id === memoId);
+            if (found) { title = found.title; foundMemoMeta = found; break; }
+        }
+
+        document.getElementById("detailMemoTitleInput").value = title;
+        
+        const plainBody = payload.body || "(本文未入力)";
+        document.getElementById("detailMemoBody").innerHTML = parseMarkdown(plainBody);
+        
+        const timeVal = payload.updatedAt || (foundMemoMeta ? foundMemoMeta.updatedAt : null);
+        if (timeVal) {
+            document.getElementById("detailMemoUpdatedAt").innerText = "最終更新日時: " + formatTimestamp(timeVal);
+        } else {
+            document.getElementById("detailMemoUpdatedAt").innerText = "";
+        }
+
+        currentReadAttachments = payload.attachments || [];
+        renderReadAttachments(currentReadAttachments);
+
+        document.getElementById("editMemoBody").value = payload.body || "";
+        currentEditAttachments = payload.attachments || [];
+        renderFileChips('editFileList', currentEditAttachments, 'edit');
+
+        document.getElementById("mainDashboardView").style.display = "none";
+        document.getElementById("appHeader").style.display = "none";
+        document.getElementById("memoDetailView").style.display = "block";
+
+    } catch (e) {
+        alert("❌ 復号処理に失敗しました。認証フレーズを再確認してください。");
+        currentGeneratedKey = "";
+    }
+}
+
+async function saveMemoTitleChanges() {
+    const newTitle = document.getElementById("detailMemoTitleInput").value.trim();
+    if (!newTitle) return alert("タイトルを空にすることはできません。");
+
+    const cat = categories.find(c => c.id === cryptoContext.categoryId);
+    if (cat && cat.memos) {
+        const memo = cat.memos.find(m => m.id === cryptoContext.memoId);
+        if (memo) {
+            memo.title = newTitle;
+            memo.updatedAt = Date.now();
+            await saveCategories(); 
+            renderApp();
+        }
+    }
+}
+
+function renderReadAttachments(attachments) {
+    const target = document.getElementById("detailAttachments");
+    target.innerHTML = "";
+    if (attachments.length === 0) {
+        target.innerHTML = `<p style="color:#94a3b8; font-size:12px; margin:0;">添付されたファイルはありません</p>`;
+        return;
+    }
+    
+    const hint = document.createElement("p");
+    hint.style.cssText = "font-size: 11px; color: var(--text-muted); margin-bottom: 10px;";
+    hint.innerText = "※ 添付ファイルを削除する場合は、編集モードに入ってから操作してください。";
+    target.appendChild(hint);
+
+    attachments.forEach((file, index) => {
+        const box = document.createElement("div");
+        box.style.marginBottom = "12px";
+
+        const btn = document.createElement("button");
+        btn.className = "btn btn-secondary";
+        btn.style.cssText = "font-size:12px;";
+        btn.innerText = `📄 開く: ${file.name} (${formatBytes(file.size)})`;
+        btn.onclick = () => openAttachmentModal(index);
+        box.appendChild(btn);
+
+        if (file.type && file.type.startsWith("image/")) {
+            const img = document.createElement("img");
+            img.src = file.dataUrl;
+            img.className = "attachment-preview";
+            img.style.cursor = "pointer";
+            img.onclick = () => openAttachmentModal(index);
+            box.appendChild(img);
+        }
+        target.appendChild(box);
+    });
+}
+
+function openAttachmentModal(index) {
+    const file = currentReadAttachments[index];
+    if (!file) return;
+
+    document.getElementById("attachModalTitle").innerText = file.name;
+    const previewContainer = document.getElementById("attachModalPreviewContainer");
+    previewContainer.innerHTML = "";
+    
+    if (window.currentPreviewBlobUrl) {
+        URL.revokeObjectURL(window.currentPreviewBlobUrl);
+        window.currentPreviewBlobUrl = null;
+    }
+
+    if (file.type && file.type.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.src = file.dataUrl;
+        img.style.maxWidth = "100%"; img.style.maxHeight = "100%"; img.style.objectFit = "contain"; img.style.borderRadius = "8px";
+        previewContainer.appendChild(img);
+    } 
+    else if (file.type === "application/pdf") {
+        try {
+            const base64Content = file.dataUrl.split(",")[1];
+            const byteCharacters = atob(base64Content);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], { type: "application/pdf" });
+            
+            const blobUrl = URL.createObjectURL(blob);
+            window.currentPreviewBlobUrl = blobUrl; 
+
+            const iframe = document.createElement("iframe");
+            iframe.src = blobUrl;
+            iframe.style.width = "100%";
+            iframe.style.height = "100%";
+            iframe.style.border = "none";
+            previewContainer.appendChild(iframe);
+        } catch (e) {
+            console.error("PDFのBlob展開失敗:", e);
+            previewContainer.innerHTML = `<div style="padding: 40px; color: #ef4444;">PDFのレンダリング展開に失敗しました。最下部のダウンロードボタンより直接ご確認ください。</div>`;
+        }
+    } else if (file.type && file.type.startsWith("text/")) {
+        const pre = document.createElement("pre");
+        pre.style.cssText = "width:100%; height:100%; margin:0; padding:20px; box-sizing:border-box; overflow:auto; text-align:left; white-space:pre-wrap; word-wrap:break-word; background:var(--bg-color); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px; font-size:14px;";
+        previewContainer.appendChild(pre);
+        fetch(file.dataUrl).then(res => res.text()).then(text => pre.innerText = text);
+    } else {
+        previewContainer.innerHTML = `<div style="padding: 40px; background: var(--bg-color); border-radius: 8px; border: 1px dashed var(--border-color); color: var(--text-muted);">プレビューできない形式です。ダウンロードして確認してください。</div>`;
+    }
+
+    const dlBtn = document.getElementById("attachModalDownloadBtn");
+    dlBtn.href = file.dataUrl;
+    dlBtn.download = file.name;
+    openModal("attachmentModal");
+}
+
+async function deleteCurrentMemo() {
+    if (!currentActiveMemo) return;
+    if (!confirm("🚨 この暗号化メモを完全に消去しますか？")) return;
+    await deleteDBItem(currentActiveMemo.id);
+    const cat = categories.find(c => c.id === cryptoContext.categoryId);
+    if (cat) {
+        cat.memos = cat.memos.filter(m => m.id !== currentActiveMemo.id);
+        await saveCategories(); 
+    }
+    backToDashboard();
+    renderApp();
+}
+
+function backToDashboard() {
+    document.getElementById("memoDetailView").style.display = "none";
+    document.getElementById("mainDashboardView").style.display = "block";
+    document.getElementById("appHeader").style.display = "flex";
+    currentActiveMemo = null;
+    currentGeneratedKey = ""; 
+    cancelMemoEdit();
+}
+function switchMemoEditMode() {
+    document.getElementById("memoReadMode").style.display = "none";
+    document.getElementById("memoEditMode").style.display = "block";
+}
+function cancelMemoEdit() {
+    document.getElementById("memoEditMode").style.display = "none";
+    document.getElementById("memoReadMode").style.display = "block";
+}
+
+async function executeSaveMemoChanges() {
+    const txt = document.getElementById("editMemoBody").value;
+    const nowTimestamp = Date.now();
+    const payloadStr = JSON.stringify({ body: txt, attachments: currentEditAttachments, updatedAt: nowTimestamp });
+
+    try {
+        currentActiveMemo.encryptedPayload = await encryptData(payloadStr, currentGeneratedKey);
+        await setDBItem(currentActiveMemo);
+
+        const cat = categories.find(c => c.id === cryptoContext.categoryId);
+        if (cat && cat.memos) {
+            const memo = cat.memos.find(m => m.id === cryptoContext.memoId);
+            if (memo) memo.updatedAt = nowTimestamp;
+        }
+        await saveCategories();
+
+        alert("🎉 内容が更新・再暗号化されました。");
+        loadAndDecryptMemo(currentActiveMemo.id);
+        cancelMemoEdit();
+        renderApp();
+    } catch (e) {
+        alert("❌ 更新エラーが発生しました。");
+    }
+}
+
+/**
+ * ==========================================
+ * カテゴリ単位バックアップ・リストア（UI配置変更・自動新規カテゴリ生成版）
+ * ==========================================
+ */
+function openCatBackupModal(catId) {
+    targetExportCategoryId = catId;
+    document.getElementById("cbInput1").value = "";
+    document.getElementById("cbSubmitBtn").disabled = true;
+    openModal("catBackupModal");
+}
+
+function checkCatBackupInputs() {
+    const p1 = document.getElementById("cbInput1").value;
+    document.getElementById("cbSubmitBtn").disabled = !(p1.length > 0);
+}
+
+async function executeCategoryExport() {
+    const p1 = document.getElementById("cbInput1").value;
+    if (!p1 || !targetExportCategoryId) return;
+
+    const cat = categories.find(c => c.id === targetExportCategoryId);
+    if (!cat) return;
+
+    try {
+        const btn = document.getElementById("cbSubmitBtn");
+        btn.disabled = true; btn.innerText = "暗号化処理中...";
+
+        const backupKey = await generate64DigitPassword(globalAccessKeyHash, p1);
+        const list = [];
+        if (cat.memos) {
+            for (let m of cat.memos) {
+                const dataItem = await getDBItem(m.id);
+                if (dataItem) {
+                    list.push({ 
+                        id: dataItem.id, 
+                        title: m.title, 
+                        uuid: m.uuid, 
+                        encryptedPayload: dataItem.encryptedPayload, 
+                        updatedAt: m.updatedAt 
+                    });
+                }
+            }
+        }
+
+        const plainStruct = { 
+            version: "SMV_IDX_ENC_V4_SECURE", 
+            categoryName: cat.name, 
+            memos: list 
+        };
+
+        const encryptedPayload = await encryptData(JSON.stringify(plainStruct), backupKey);
+        const blob = new Blob([encryptedPayload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `SecureBackup_${cat.name}_${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        closeModal("catBackupModal");
+        btn.disabled = false; btn.innerText = "バックアップを実行";
+        alert(`🎉 カテゴリ「${cat.name}」の暗号化バックアップが完了しました。`);
+    } catch (e) { 
+        alert("エクスポートに失敗しました: " + e.message); 
+        document.getElementById("cbSubmitBtn").disabled = false;
+    }
+}
+
+function openRestoreModal() {
+    document.getElementById("restoreFileInput").value = "";
+    document.getElementById("crInput1").value = "";
+    document.getElementById("crSubmitBtn").disabled = true;
+    openModal("restoreModal");
+}
+
+function checkCatRestoreInputs() {
+    const p1 = document.getElementById("crInput1").value;
+    const fileInput = document.getElementById("restoreFileInput");
+    document.getElementById("crSubmitBtn").disabled = !(p1.length > 0 && fileInput.files.length > 0);
+}
+
+function submitRestoreCategory() {
+    const input = document.getElementById("restoreFileInput");
+    const pwd = document.getElementById("crInput1").value;
+    if (input.files.length === 0 || !pwd) return;
+
+    const btn = document.getElementById("crSubmitBtn");
+    btn.disabled = true; btn.innerText = "復号処理中...";
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const restoreKey = await generate64DigitPassword(globalAccessKeyHash, pwd);
+            const decryptedStr = await decryptData(e.target.result, restoreKey);
+            const data = JSON.parse(decryptedStr);
+            
+            if (data.version !== "SMV_IDX_ENC_V4_SECURE" || !data.memos) {
+                return alert("❌ 有効な安全暗号化バックアップ形式ではありません、またはパスワード構造が一致しません。");
+            }
+
+            const targetCategoryName = data.categoryName || "復元カテゴリ";
+
+            if (!confirm(`バックアップから カテゴリ「${targetCategoryName}」（データ ${data.memos.length} 件）を新しい保管ボックスとして復元しますか？`)) {
+                btn.disabled = false; btn.innerText = "リストアを実行";
+                return;
+            }
+
+            // 新規にカテゴリを自動生成
+            const newCatId = "cat_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
+            const newCategoryObj = {
+                id: newCatId,
+                name: targetCategoryName,
+                memos: []
+            };
+
+            for (let m of data.memos) {
+                const uniqueId = "memo_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
+                await setDBItem({ id: uniqueId, encryptedPayload: m.encryptedPayload });
+                newCategoryObj.memos.push({ id: uniqueId, title: m.title, uuid: m.uuid, updatedAt: m.updatedAt || Date.now() });
+            }
+            
+            categories.push(newCategoryObj);
+            await saveCategories();
+            closeModal("restoreModal");
+            renderApp();
+            alert(`🎉 新しいカテゴリ「${targetCategoryName}」として復号・リストアに成功しました！`);
+        } catch (ex) { 
+            alert("❌ 復元エラー: パスワードの誤りかファイルが破損しています。"); 
+        } finally {
+            btn.disabled = false; btn.innerText = "リストアを実行";
+        }
+    };
+    reader.readAsText(input.files[0]);
+}
+
+/**
+ * ==========================================
+ * 全データ一括バックアップ・リストア
+ * ==========================================
+ */
+function openFullBackupModal() {
+    document.getElementById("fbInput1").value = "";
+    document.getElementById("fbSubmitBtn").disabled = true;
+    openModal("fullBackupModal");
+}
+function checkFullBackupInputs() {
+    const p1 = document.getElementById("fbInput1").value;
+    document.getElementById("fbSubmitBtn").disabled = !(p1.length > 0);
+}
+
+async function executeFullBackup() {
+    const p1 = document.getElementById("fbInput1").value;
+    if (!p1) return;
+
+    try {
+        const btn = document.getElementById("fbSubmitBtn");
+        btn.disabled = true; btn.innerText = "処理中...";
+
+        const backupKey = await generate64DigitPassword(globalAccessKeyHash, p1);
+        const db = await openDB();
+        const tx = db.transaction(CONFIG.STORE_MEMOS, "readonly");
+        const request = tx.objectStore(CONFIG.STORE_MEMOS).getAll();
+        
+        request.onsuccess = async () => {
+            const dbItems = request.result || [];
+            const fullData = {
+                version: "SMV_IDX_ENC_FULL_V3",
+                timestamp: new Date().toISOString(),
+                categories: categories,
+                dbMemos: dbItems
+            };
+
+            const encryptedFull = await encryptData(JSON.stringify(fullData), backupKey);
+            const blob = new Blob([encryptedFull], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `SMV_FullBackup_${new Date().toISOString().split('T')[0]}.smvbak`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            closeModal("fullBackupModal");
+            btn.innerText = "バックアップを実行";
+            alert("📦 バックアップが完了しました。");
+        };
+    } catch(e) {
+        alert("バックアップ失敗: " + e.message);
+        document.getElementById("fbSubmitBtn").disabled = false;
+    }
+}
+
+function openFullRestoreModal() {
+    document.getElementById("frFileInput").value = "";
+    document.getElementById("frInput1").value = "";
+    document.getElementById("frSubmitBtn").disabled = true;
+    openModal("fullRestoreModal");
+}
+function checkFullRestoreInputs() {
+    const p1 = document.getElementById("frInput1").value;
+    const fileInput = document.getElementById("frFileInput");
+    document.getElementById("frSubmitBtn").disabled = !(p1.length > 0 && fileInput.files.length > 0);
+}
+
+async function executeFullRestore() {
+    const p1 = document.getElementById("frInput1").value;
+    const fileInput = document.getElementById("frFileInput");
+    if (!p1 || fileInput.files.length === 0) return;
+    if (!confirm("🚨 現在のデータは上書き消去されます。よろしいですか？")) return;
+
+    const btn = document.getElementById("frSubmitBtn");
+    btn.disabled = true; btn.innerText = "処理中...";
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const restoreKey = await generate64DigitPassword(globalAccessKeyHash, p1);
+            const decStr = await decryptData(e.target.result, restoreKey);
+            const fullData = JSON.parse(decStr);
+            
+            if (fullData.version !== "SMV_IDX_ENC_FULL_V3" || !fullData.categories || !fullData.dbMemos) {
+                throw new Error("フォーマット不正");
+            }
+            
+            const db = await openDB();
+            const tx = db.transaction(CONFIG.STORE_MEMOS, "readwrite");
+            const store = tx.objectStore(CONFIG.STORE_MEMOS);
+            
+            store.clear();
+            fullData.dbMemos.forEach(item => store.put(item));
+            
+            tx.oncomplete = async () => {
+                categories = fullData.categories;
+                await saveCategories(); 
+                closeModal("fullRestoreModal");
+                renderApp();
+                btn.disabled = false; btn.innerText = "リストアを実行";
+                alert("🎉 全データのリストアに成功しました！");
+            };
+        } catch (ex) {
+            alert("❌ 復元エラー: パスワードの誤りかファイル破損です。");
+            btn.disabled = false; btn.innerText = "リストアを実行";
+        }
+    };
+    reader.readAsText(fileInput.files[0]);
+}
+
+async function handleClearAll() {
+    if (!confirm("🚨 すべての暗号化データをローカルから完全消去します。よろしいですか？")) return;
+    try {
+        localStorage.removeItem(CONFIG.LOCAL_STORAGE_KEY);
+        const db = await openDB();
+        db.transaction(CONFIG.STORE_MEMOS, "readwrite").objectStore(CONFIG.STORE_MEMOS).clear().onsuccess = () => {
+            categories = [];
+            backToDashboard();
+            location.reload(); 
+        };
+    } catch (e) { alert("初期化エラー"); }
+}
+
+function escapeHtml(str) { return str ? str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") : ""; }
+function formatBytes(bytes) {
+    if (bytes === 0) return "0 B";
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+    return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + " " + ["Bytes", "KB", "MB", "GB"][i];
+}
+
+function formatTimestamp(ts) {
+    const d = new Date(ts);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const date = String(d.getDate()).padStart(2, '0');
+    const hour = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${year}/${month}/${date} ${hour}:${min}`;
+}
+</script>
+</body>
+</html>
